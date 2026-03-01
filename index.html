@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Namo statyba — biudžetas + išlaidos + čekiai</title>
+  <meta name="theme-color" content="#0b1118" />
+  <style>
+    :root{
+      --bg:#0b1118;
+      --card:#121a24;
+      --line:#1f2a38;
+      --text:#e8eefc;
+      --muted:#9fb0c7;
+      --accent:#4da3ff;
+      --ok:#4caf50;
+      --bad:#ff5a6b;
+      --warn:#ffb020;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --r:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+      background:linear-gradient(180deg,#070b10 0%, var(--bg) 40%, #070b10 100%);
+      color:var(--text);
+    }
+    a{color:var(--accent);text-decoration:none}
+    .wrap{max-width:1100px;margin:0 auto;padding:14px}
+    header{display:flex;align-items:flex-start;gap:12px;margin:8px 0 10px}
+    header .ico{font-size:26px;line-height:1}
+    h1{margin:0;font-size:22px}
+    .sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
+    @media (max-width:950px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      background:rgba(18,26,36,.92);
+      border:1px solid var(--line);
+      box-shadow:var(--shadow);
+      border-radius:var(--r);
+      padding:12px;
+    }
+    .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+    .tab{
+      padding:8px 10px;border-radius:999px;border:1px solid var(--line);
+      background:transparent;color:var(--text);cursor:pointer;font-weight:600;font-size:13px;
+    }
+    .tab.active{background:rgba(77,163,255,.14);border-color:rgba(77,163,255,.35)}
+    .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    @media (max-width:700px){ .row3{grid-template-columns:1fr} }
+    .metric{padding:10px;border-radius:14px;border:1px solid var(--line);background:rgba(9,14,20,.35)}
+    .metric .t{color:var(--muted);font-size:12px}
+    .metric .v{font-size:20px;font-weight:800;margin-top:2px}
+    .metric .v.ok{color:var(--ok)}
+    .metric .v.bad{color:var(--bad)}
+    .metric .hint{color:var(--muted);font-size:12px;margin-top:4px}
+
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+    input, select, textarea{
+      width:100%;
+      background:rgba(9,14,20,.55);
+      border:1px solid var(--line);
+      color:var(--text);
+      border-radius:12px;
+      padding:10px 10px;
+      outline:none;
+    }
+    textarea{min-height:70px;resize:vertical}
+    input:focus,select:focus,textarea:focus{border-color:rgba(77,163,255,.55)}
+    .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    button{
+      border:1px solid var(--line);
+      background:rgba(9,14,20,.45);
+      color:var(--text);
+      border-radius:12px;
+      padding:10px 12px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:13px;
+    }
+    button.primary{background:rgba(77,163,255,.18);border-color:rgba(77,163,255,.35)}
+    button.good{background:rgba(76,175,80,.18);border-color:rgba(76,175,80,.35)}
+    button.bad{background:rgba(255,90,107,.16);border-color:rgba(255,90,107,.35)}
+    button.warn{background:rgba(255,176,32,.16);border-color:rgba(255,176,32,.35)}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .small{font-size:12px;color:var(--muted)}
+    .note{
+      border:1px dashed rgba(255,176,32,.55);
+      background:rgba(255,176,32,.08);
+      color:#ffd9a1;
+      padding:10px;border-radius:14px;margin:10px 0;
+      line-height:1.35;
+    }
+
+    .sectionList{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+    .sec{
+      border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(9,14,20,.35);
+    }
+    .secTop{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .secName{font-weight:800}
+    .secNums{color:var(--muted);font-size:12px;text-align:right}
+    .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:8px;border:1px solid rgba(255,255,255,.06)}
+    .bar > div{height:100%;background:rgba(77,163,255,.55);width:0%}
+    .secGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    @media (max-width:700px){ .secGrid{grid-template-columns:1fr} }
+
+    .list{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+    .item{
+      border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(9,14,20,.35);
+      display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start;
+    }
+    .item .title{font-weight:800}
+    .item .meta{color:var(--muted);font-size:12px;margin-top:2px;line-height:1.3}
+    .item .amt{font-weight:900;font-size:16px;text-align:right}
+    .item .tags{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+    .pill{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.03)}
+    .item .actions{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+    .sep{height:1px;background:var(--line);margin:10px 0}
+    .hide{display:none!important}
+    .rightCol .card{position:sticky;top:10px}
+    @media (max-width:950px){ .rightCol .card{position:static} }
+
+    .kbd{
+      font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+      font-size:12px;
+      padding:2px 6px;
+      border:1px solid var(--line);
+      border-radius:8px;
+      background:rgba(255,255,255,.03);
+      color:var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="ico">🧾</div>
+      <div>
+        <h1>Namo statyba — biudžetas + išlaidos + čekiai</h1>
+        <div class="sub">Planas pagal skyrius, čekiai/sąskaitos/darbai, import/export, pasirinktinai OCR.</div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="budget">Biudžetas</button>
+      <button class="tab" data-tab="expenses">Išlaidos</button>
+      <button class="tab" data-tab="report">Ataskaita</button>
+      <button class="tab" data-tab="data">Importas / Eksportas</button>
+    </div>
+
+    <div class="grid">
+      <div>
+        <!-- BIUDŽETAS -->
+        <div id="tab-budget" class="card">
+          <div class="row3">
+            <div class="metric">
+              <div class="t">Bendras biudžetas (numatytas)</div>
+              <div class="v" id="mTotal">0,00 €</div>
+              <div class="hint">Įrašyk dešinėje „Bendras planas“.</div>
+            </div>
+            <div class="metric">
+              <div class="t">Išleista</div>
+              <div class="v bad" id="mSpent">0,00 €</div>
+              <div class="hint">Skaičiuojama iš įrašų.</div>
+            </div>
+            <div class="metric">
+              <div class="t">Liko</div>
+              <div class="v ok" id="mLeft">0,00 €</div>
+              <div class="hint">Bendras planas – išleista.</div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+          <div class="small"><b>Skyriai (planas)</b> — įrašius išlaidą, suma automatiškai mažina skyriaus likutį.</div>
+
+          <div class="sectionList" id="sectionList"></div>
+        </div>
+
+        <!-- IŠLAIDOS -->
+        <div id="tab-expenses" class="card hide">
+          <div class="note">
+            <b>Pastaba:</b> duomenys saugomi šiame įrenginyje/naršyklėje (localStorage + IndexedDB).  
+            Jei naudosi kitą telefoną ar išvalysi naršyklės duomenis – įrašų nematysi.  
+            Tam yra <b>Eksportas/Importas JSON</b>.
+          </div>
+
+          <div class="secGrid">
+            <div>
+              <label>Filtras</label>
+              <input id="q" placeholder="ieškok pagal pardavėją, pastabas, tipą, skyrių..." />
+            </div>
+            <div>
+              <label>Skyrius</label>
+              <select id="filterSection"></select>
+            </div>
+          </div>
+
+          <div class="btns">
+            <button class="primary" id="btnNew">+ Pridėti išlaidą</button>
+            <button class="bad" id="btnDeleteAll">Ištrinti viską</button>
+          </div>
+
+          <div class="sep"></div>
+          <div class="small">
+            Dokumentų: <b id="countDocs">0</b> • Suma (pagal filtrą): <b id="sumFiltered">0,00 €</b> • Paskutinis įkėlimas: <b id="lastAdded">—</b>
+          </div>
+
+          <div class="list" id="expenseList"></div>
+        </div>
+
+        <!-- ATASKAITA -->
+        <div id="tab-report" class="card hide">
+          <div class="small">
+            Santrauka pagal skyrius ir tipą. (Paprasta ataskaita — be grafikų, bet viskas tikslu.)
+          </div>
+          <div class="sep"></div>
+          <div id="reportBox"></div>
+        </div>
+
+        <!-- DATA -->
+        <div id="tab-data" class="card hide">
+          <div class="small">
+            Eksportas išsaugo: planą + išlaidas + (jei nori) failus (nuotraukas/PDF) į atskirą failą.
+          </div>
+
+          <div class="btns">
+            <button class="primary" id="btnExport">Eksportas (JSON)</button>
+            <button class="warn" id="btnExportWithFiles">Eksportas (JSON + failai)</button>
+          </div>
+
+          <label>Importas (JSON)</label>
+          <input type="file" id="importFile" accept="application/json" />
+
+          <div class="note">
+            <b>Rekomendacija:</b> bent kartą per savaitę pasidaryk eksportą — tada niekas neprapuls.
+          </div>
+        </div>
+      </div>
+
+      <!-- DEŠINĖ -->
+      <div class="rightCol">
+        <div class="card" id="sideCard">
+          <div id="sideBudget">
+            <h2 style="margin:0 0 8px;font-size:16px">Bendras planas</h2>
+
+            <label>Bendras biudžetas (€)</label>
+            <input id="totalBudget" type="number" step="0.01" placeholder="pvz. 120000" />
+
+            <div class="btns">
+              <button class="good" id="btnSaveBudget">Išsaugoti</button>
+              <button id="btnResetBudget">Atstatyti į 0</button>
+            </div>
+
+            <div class="sep"></div>
+            <h2 style="margin:0 0 8px;font-size:16px">Skyriaus planas</h2>
+
+            <label>Skyrius</label>
+            <select id="planSection"></select>
+
+            <label>Numatyta suma (€)</label>
+            <input id="planAmount" type="number" step="0.01" placeholder="pvz. 4000" />
+
+            <div class="btns">
+              <button class="primary" id="btnSavePlan">Išsaugoti skyrių</button>
+            </div>
+
+            <div class="sep"></div>
+            <div class="small">
+              <b>Kur dingsta duomenys?</b>  
+              Jie pririšti prie konkretaus URL. Nekeičiant repo pavadinimo — niekas nedings.
+            </div>
+          </div>
+
+          <!-- MODAL form (hidden) -->
+          <div id="modal" class="hide">
+            <h2 style="margin:0 0 8px;font-size:16px">Dokumentas</h2>
+
+            <label>Data</label>
+            <input id="fDate" type="date" />
+
+            <label>Suma (€)</label>
+            <input id="fAmount" type="number" step="0.01" placeholder="pvz. 19.05" />
+
+            <div class="secGrid">
+              <div>
+                <label>Kategorija (skyrius)</label>
+                <select id="fSection"></select>
+              </div>
+              <div>
+                <label>Dokumento tipas</label>
+                <select id="fType">
+                  <option value="Čekis">Čekis</option>
+                  <option value="Sąskaita">Sąskaita</option>
+                  <option value="Darbai">Darbai</option>
+                </select>
+              </div>
+            </div>
+
+            <label>Pardavėjas / Tiekėjas</label>
+            <input id="fVendor" placeholder="pvz. Senukai, Ermitažas, UAB..." />
+
+            <label>Failas (nuotrauka arba PDF)</label>
+            <input id="fFile" type="file" accept="image/*,application/pdf" />
+
+            <div class="btns">
+              <button class="warn" id="btnOCR">📸 OCR: atpažinti sumą</button>
+              <button id="btnClearFile">Pašalinti failą</button>
+            </div>
+
+            <label>Pastabos</label>
+            <textarea id="fNote" placeholder="pvz. grindų klijai, varžtai, darbas su brigada..."></textarea>
+
+            <div class="btns">
+              <button class="good" id="btnSaveDoc">Išsaugoti</button>
+              <button class="bad" id="btnCancel">Atšaukti</button>
+            </div>
+
+            <div class="small" id="ocrHint" style="margin-top:8px"></div>
+          </div>
+
+          <div class="small" style="margin-top:10px;color:var(--muted)">
+            Patarimas: telefone gali pridėti kaip „programėlę“:  
+            Chrome → <b>⋮</b> → <b>Add to Home screen</b>.  
+            (Tai ne Google Play, bet veikia kaip app.)
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OCR biblioteka (įkeliama tik kai reikia) -->
+  <script>
+    // ======= KONFIG =======
+    const SECTIONS = [
+      "Pamatai","Mūras","Stogas","Langai","Apdaila","Santechnika","Elektra","Lauko gerbūvis"
+    ];
+    const DB_NAME = "cekiai_budzetas_db_v1";
+    const DB_STORE = "files";
+    const STATE_KEY = "cekiai_budzetas_state_v1";
+
+    // ======= STATE =======
+    const defaultState = () => ({
+      totalBudget: 0,
+      plan: Object.fromEntries(SECTIONS.map(s => [s, 0])),
+      expenses: [], // {id,date,amount,section,type,vendor,note,fileId?,fileMeta?}
+      lastAdded: null
+    });
+
+    let state = loadState();
+
+    // ======= UTIL =======
+    const eur = (n) => (Number(n||0)).toLocaleString("lt-LT",{minimumFractionDigits:2,maximumFractionDigits:2}) + " €";
+    const nowISO = () => new Date().toISOString();
+    const dateISO = () => new Date().toISOString().slice(0,10);
+    const uid = () => Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+
+    function saveState(){
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STATE_KEY);
+        if(!raw) return defaultState();
+        const s = JSON.parse(raw);
+        // migracija / apsauga
+        s.plan = s.plan || {};
+        for(const sec of SECTIONS) if(typeof s.plan[sec] !== "number") s.plan[sec] = 0;
+        s.expenses = Array.isArray(s.expenses) ? s.expenses : [];
+        if(typeof s.totalBudget !== "number") s.totalBudget = 0;
+        return s;
+      }catch{
+        return defaultState();
+      }
+    }
+
+    function sumAllExpenses(){
+      return state.expenses.reduce((a,e)=>a + (Number(e.amount)||0), 0);
+    }
+    function sumBySection(sec){
+      return state.expenses.filter(e=>e.section===sec).reduce((a,e)=>a+(Number(e.amount)||0),0);
+    }
+    function sumFiltered(list){
+      return list.reduce((a,e)=>a+(Number(e.amount)||0),0);
+    }
+
+    // ======= INDEXEDDB (FILE STORAGE) =======
+    function openDB(){
+      return new Promise((resolve,reject)=>{
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if(!db.objectStoreNames.contains(DB_STORE)){
+            db.createObjectStore(DB_STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function putFile(file){
+      if(!file) return null;
+      const db = await openDB();
+      const id = uid();
+      const rec = {
+        id,
+        name: file.name || "file",
+        type: file.type || "application/octet-stream",
+        size: file.size || 0,
+        lastModified: file.lastModified || Date.now(),
+        blob: file
+      };
+      await new Promise((resolve,reject)=>{
+        const tx = db.transaction(DB_STORE,"readwrite");
+        tx.objectStore(DB_STORE).put(rec);
+        tx.oncomplete = ()=>resolve();
+        tx.onerror = ()=>reject(tx.error);
+      });
+      return { id, meta: {name:rec.name,type:rec.type,size:rec.size} };
+    }
+
+    async function getFile(fileId){
+      if(!fileId) return null;
+      const db = await openDB();
+      return await new Promise((resolve,reject)=>{
+        const tx = db.transaction(DB_STORE,"readonly");
+        const req = tx.objectStore(DB_STORE).get(fileId);
+        req.onsuccess = ()=>resolve(req.result || null);
+        req.onerror = ()=>reject(req.error);
+      });
+    }
+
+    async function deleteFile(fileId){
+      if(!fileId) return;
+      const db = await openDB();
+      await new Promise((resolve,reject)=>{
+        const tx = db.transaction(DB_STORE,"readwrite");
+        tx.objectStore(DB_STORE).delete(fileId);
+        tx.oncomplete = ()=>resolve();
+        tx.onerror = ()=>reject(tx.error);
+      });
+    }
+
+    async function exportFilesAsBase64(ids){
+      // Konvertuoja blob į base64 kad būtų galima eksportuoti į vieną JSON
+      const out = {};
+      for(const id of ids){
+        const rec = await getFile(id);
+        if(!rec) continue;
+        const b64 = await blobToBase64(rec.blob);
+        out[id] = { name: rec.name, type: rec.type, size: rec.size, base64: b64 };
+      }
+      return out;
+    }
+
+    function blobToBase64(blob){
+      return new Promise((resolve,reject)=>{
+        const r = new FileReader();
+        r.onload = ()=>resolve(String(r.result).split(",")[1]); // tik base64 dalis
+        r.onerror = ()=>reject(r.error);
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function importFilesFromBase64(map){
+      if(!map) return;
+      const db = await openDB();
+      await new Promise((resolve,reject)=>{
+        const tx = db.transaction(DB_STORE,"readwrite");
+        const store = tx.objectStore(DB_STORE);
+        for(const [id,v] of Object.entries(map)){
+          const blob = base64ToBlob(v.base64, v.type);
+          store.put({ id, name: v.name, type: v.type, size: v.size, lastModified: Date.now(), blob });
+        }
+        tx.oncomplete = ()=>resolve();
+        tx.onerror = ()=>reject(tx.error);
+      });
+    }
+
+    function base64ToBlob(base64, type){
+      const bin = atob(base64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for(let i=0;i<len;i++) bytes[i]=bin.charCodeAt(i);
+      return new Blob([bytes], {type});
+    }
+
+    // ======= UI / TABS =======
+    const $ = (id)=>document.getElementById(id);
+
+    document.querySelectorAll(".tab").forEach(btn=>{
+      btn.addEventListener("click",()=>{
+        document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+        btn.classList.add("active");
+        const t = btn.dataset.tab;
+        ["budget","expenses","report","data"].forEach(x=>{
+          $("tab-"+x).classList.toggle("hide", x!==t);
+        });
+        // šone: biudžetas arba forma
+        $("sideBudget").classList.toggle("hide", t==="expenses" ? $("modal").classList.contains("hide")===false : false);
+        if(t!=="expenses"){
+          closeModal();
+        }
+        renderAll();
+      });
+    });
+
+    // ======= INIT selects =======
+    function fillSelect(sel, items, withAll=false, allLabel="Visi"){
+      sel.innerHTML="";
+      if(withAll){
+        const o=document.createElement("option");
+        o.value="__ALL__"; o.textContent=allLabel;
+        sel.appendChild(o);
+      }
+      for(const it of items){
+        const o=document.createElement("option");
+        o.value=it; o.textContent=it;
+        sel.appendChild(o);
+      }
+    }
+
+    fillSelect($("planSection"), SECTIONS);
+    fillSelect($("fSection"), SECTIONS);
+    fillSelect($("filterSection"), SECTIONS, true, "Visi skyriai");
+
+    // ======= BUDGET actions =======
+    $("btnSaveBudget").onclick = ()=>{
+      state.totalBudget = Number($("totalBudget").value||0);
+      saveState();
+    };
+    $("btnResetBudget").onclick = ()=>{
+      state.totalBudget = 0;
+      $("totalBudget").value = 0;
+      saveState();
+    };
+    $("btnSavePlan").onclick = ()=>{
+      const sec = $("planSection").value;
+      const val = Number($("planAmount").value||0);
+      state.plan[sec] = val;
+      saveState();
+    };
+
+    // ======= EXPENSES (modal) =======
+    let editingId = null;
+    let stagedFile = null; // File object or null
+    let stagedFileIdToDelete = null;
+
+    function openModal(expense=null){
+      $("modal").classList.remove("hide");
+      $("sideBudget").classList.add("hide");
+
+      $("ocrHint").textContent = "";
+      stagedFile = null;
+      stagedFileIdToDelete = null;
+
+      if(expense){
+        editingId = expense.id;
+        $("fDate").value = expense.date || dateISO();
+        $("fAmount").value = Number(expense.amount||0);
+        $("fSection").value = expense.section || SECTIONS[0];
+        $("fType").value = expense.type || "Čekis";
+        $("fVendor").value = expense.vendor || "";
+        $("fNote").value = expense.note || "";
+        // file: paliekam seną, nebent user įkels naują
+        $("fFile").value = "";
+        if(expense.fileId){
+          $("ocrHint").innerHTML = `Prikabintas failas: <span class="kbd">${expense.fileMeta?.name || expense.fileId}</span>`;
+        }
+      }else{
+        editingId = null;
+        $("fDate").value = dateISO();
+        $("fAmount").value = "";
+        $("fSection").value = SECTIONS[0];
+        $("fType").value = "Čekis";
+        $("fVendor").value = "";
+        $("fNote").value = "";
+        $("fFile").value = "";
+      }
+    }
+
+    function closeModal(){
+      $("modal").classList.add("hide");
+      $("sideBudget").classList.remove("hide");
+      editingId = null;
+      stagedFile = null;
+      stagedFileIdToDelete = null;
+    }
+
+    $("btnNew").onclick = ()=>openModal(null);
+    $("btnCancel").onclick = ()=>closeModal();
+
+    $("fFile").addEventListener("change",()=>{
+      const f = $("fFile").files && $("fFile").files[0];
+      stagedFile = f || null;
+      if(f){
+        $("ocrHint").innerHTML = `Pasirinktas failas: <span class="kbd">${f.name}</span>`;
+      }else{
+        $("ocrHint").textContent = "";
+      }
+    });
+
+    $("btnClearFile").onclick = ()=>{
+      $("fFile").value = "";
+      stagedFile = null;
+      $("ocrHint").textContent = "Failas pašalintas (išsaugant bus nuimtas).";
+      // jei redaguojam ir buvo senas fileId -> pažymim trynimui
+      if(editingId){
+        const ex = state.expenses.find(e=>e.id===editingId);
+        if(ex?.fileId) stagedFileIdToDelete = ex.fileId;
+      }
+    };
+
+    $("btnSaveDoc").onclick = async ()=>{
+      const amt = Number($("fAmount").value||0);
+      if(!amt){ alert("Įvesk sumą (€)."); return; }
+
+      const obj = {
+        id: editingId || uid(),
+        date: $("fDate").value || dateISO(),
+        amount: amt,
+        section: $("fSection").value,
+        type: $("fType").value,
+        vendor: ($("fVendor").value||"").trim(),
+        note: ($("fNote").value||"").trim(),
+        fileId: null,
+        fileMeta: null
+      };
+
+      // jei redaguojam seną – pasiimam esamą failą, jei nepakeista
+      if(editingId){
+        const old = state.expenses.find(e=>e.id===editingId);
+        if(old){
+          obj.fileId = old.fileId || null;
+          obj.fileMeta = old.fileMeta || null;
+        }
+      }
+
+      // jei reikia ištrinti seną failą
+      if(stagedFileIdToDelete){
+        try{ await deleteFile(stagedFileIdToDelete); }catch{}
+        obj.fileId = null; obj.fileMeta = null;
+        stagedFileIdToDelete = null;
+      }
+
+      // jei įkeltas naujas failas -> įrašom į indexeddb
+      if(stagedFile){
+        // jei buvo senas fileId – ištrinam
+        if(obj.fileId){ try{ await deleteFile(obj.fileId); }catch{} }
+        const saved = await putFile(stagedFile);
+        obj.fileId = saved?.id || null;
+        obj.fileMeta = saved?.meta || null;
+      }
+
+      if(editingId){
+        const idx = state.expenses.findIndex(e=>e.id===editingId);
+        if(idx>=0) state.expenses[idx]=obj;
+      }else{
+        state.expenses.unshift(obj);
+      }
+
+      state.lastAdded = nowISO();
+      saveState();
+      closeModal();
+    };
+
+    // ======= LIST actions =======
+    function deleteExpense(id){
+      const e = state.expenses.find(x=>x.id===id);
+      if(!e) return;
+      if(!confirm("Ištrinti įrašą?")) return;
+      state.expenses = state.expenses.filter(x=>x.id!==id);
+      saveState();
+      if(e.fileId) deleteFile(e.fileId).catch(()=>{});
+    }
+
+    async function openFile(id){
+      const e = state.expenses.find(x=>x.id===id);
+      if(!e?.fileId){ alert("Šiam įrašui failas neprikabintas."); return; }
+      const rec = await getFile(e.fileId);
+      if(!rec){ alert("Failas nerastas (gal importuota be failų)."); return; }
+      const url = URL.createObjectURL(rec.blob);
+      window.open(url, "_blank");
+      setTimeout(()=>URL.revokeObjectURL(url), 60000);
+    }
+
+    // ======= FILTER =======
+    $("q").addEventListener("input", renderExpenses);
+    $("filterSection").addEventListener("change", renderExpenses);
+
+    $("btnDeleteAll").onclick = async ()=>{
+      if(!confirm("Tikrai ištrinti VISKĄ? (planą + išlaidas)")) return;
+      // trinam failus
+      const ids = state.expenses.map(e=>e.fileId).filter(Boolean);
+      for(const id of ids){ try{ await deleteFile(id); }catch{} }
+      state = defaultState();
+      saveState();
+    };
+
+    // ======= OCR =======
+    async function ensureTesseract(){
+      if(window.Tesseract) return;
+      $("ocrHint").textContent = "Kraunamas OCR modulis…";
+      await new Promise((resolve,reject)=>{
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        s.onload = ()=>resolve();
+        s.onerror = ()=>reject(new Error("Nepavyko įkelti OCR bibliotekos"));
+        document.head.appendChild(s);
+      });
+    }
+
+    function guessAmountFromText(txt){
+      // Ieškom eur formato: 19.05, 19,05, 1 234,56, 1234.56
+      const t = txt.replace(/\s+/g," ");
+      const candidates = [];
+
+      // 1) prioritetas: "SUMA", "TOTAL", "MOKĖTI", "IŠ VISO"
+      const lines = t.split(/\n|  /g).map(x=>x.trim()).filter(Boolean);
+      const keys = ["SUMA","TOTAL","MOKĖTI","MOKETI","IŠ VISO","IS VISO","IŠVISO","APMOKĖTI","APMOKETI"];
+      for(const line of lines){
+        const up = line.toUpperCase();
+        if(keys.some(k=>up.includes(k))){
+          const m = line.match(/(\d{1,3}(?:[ .]\d{3})*(?:[.,]\d{2}))/g);
+          if(m) for(const x of m) candidates.push(x);
+        }
+      }
+
+      // 2) bendrai visi skaičiai su centais
+      const all = t.match(/(\d{1,3}(?:[ .]\d{3})*(?:[.,]\d{2}))/g);
+      if(all) candidates.push(...all);
+
+      // Normalizuojam -> float
+      const nums = candidates
+        .map(x=>x.replace(/ /g,"").replace(/\./g,".").replace(/,/g,"."))
+        .map(x=>Number(x))
+        .filter(n=>Number.isFinite(n) && n>0 && n<1000000);
+
+      // Heuristika: dažniausiai suma yra didžiausia reikšmė su centais (bet ne visada)
+      if(!nums.length) return null;
+      nums.sort((a,b)=>b-a);
+      return nums[0];
+    }
+
+    $("btnOCR").onclick = async ()=>{
+      try{
+        const f = stagedFile || ($("fFile").files && $("fFile").files[0]);
+        if(!f){
+          $("ocrHint").textContent = "Pirma pasirink failą (nuotrauką). PDF OCR telefone dažnai lėtas.";
+          return;
+        }
+        if(!f.type.startsWith("image/")){
+          $("ocrHint").textContent = "OCR veikia geriausiai su NUOTRAUKA (image/*).";
+          return;
+        }
+        await ensureTesseract();
+        $("btnOCR").disabled = true;
+        $("ocrHint").textContent = "OCR vyksta… (gali trukti 10–30 s priklausomai nuo telefono)";
+
+        const { data } = await window.Tesseract.recognize(f, "eng", {
+          logger: m => {
+            if(m.status && typeof m.progress === "number"){
+              $("ocrHint").textContent = `OCR: ${m.status} ${(m.progress*100).toFixed(0)}%`;
+            }
+          }
+        });
+
+        const text = data?.text || "";
+        const amt = guessAmountFromText(text);
+        if(amt){
+          $("fAmount").value = amt.toFixed(2);
+          $("ocrHint").textContent = `Atpažinta suma: ${amt.toFixed(2)} €. Patikrink ar teisinga.`;
+        }else{
+          $("ocrHint").textContent = "Nepavyko patikimai atpažinti sumos. Įrašyk ranka.";
+        }
+      }catch(err){
+        $("ocrHint").textContent = "OCR klaida: " + (err?.message || err);
+      }finally{
+        $("btnOCR").disabled = false;
+      }
+    };
+
+    // ======= EXPORT / IMPORT =======
+    function download(filename, text){
+      const blob = new Blob([text], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href=url; a.download=filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 60000);
+    }
+
+    $("btnExport").onclick = async ()=>{
+      const payload = {
+        version: 1,
+        exportedAt: nowISO(),
+        state: state,
+        files: null
+      };
+      download(`cekiai-budzetas-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload,null,2));
+    };
+
+    $("btnExportWithFiles").onclick = async ()=>{
+      const ids = Array.from(new Set(state.expenses.map(e=>e.fileId).filter(Boolean)));
+      const files = await exportFilesAsBase64(ids);
+      const payload = {
+        version: 1,
+        exportedAt: nowISO(),
+        state: state,
+        files
+      };
+      download(`cekiai-budzetas+failai-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload,null,2));
+    };
+
+    $("importFile").addEventListener("change", async ()=>{
+      const f = $("importFile").files && $("importFile").files[0];
+      if(!f) return;
+      const txt = await f.text();
+      let payload;
+      try{ payload = JSON.parse(txt); }catch{ alert("Netinkamas JSON."); return; }
+      if(!payload?.state){ alert("Šiame JSON nėra state."); return; }
+      if(!confirm("Importuoti? Dabartiniai duomenys bus perrašyti.")) return;
+
+      // jei yra failai – įkeliame į IDB
+      if(payload.files){
+        try{ await importFilesFromBase64(payload.files); }catch(e){ alert("Nepavyko importuoti failų: "+e.message); }
+      }
+
+      state = payload.state;
+      // sutvarkom skyrius, jei kažko trūksta
+      state.plan = state.plan || {};
+      for(const sec of SECTIONS) if(typeof state.plan[sec] !== "number") state.plan[sec]=0;
+      state.expenses = Array.isArray(state.expenses) ? state.expenses : [];
+      if(typeof state.totalBudget !== "number") state.totalBudget=0;
+
+      saveState();
+      $("importFile").value="";
+      alert("Importas baigtas.");
+    });
+
+    // ======= RENDER =======
+    function renderBudget(){
+      const spent = sumAllExpenses();
+      const left = Number(state.totalBudget||0) - spent;
+
+      $("mTotal").textContent = eur(state.totalBudget||0);
+      $("mSpent").textContent = eur(spent);
+      $("mLeft").textContent = eur(left);
+
+      $("totalBudget").value = Number(state.totalBudget||0);
+
+      const box = $("sectionList");
+      box.innerHTML = "";
+
+      for(const sec of SECTIONS){
+        const planned = Number(state.plan[sec]||0);
+        const spentSec = sumBySection(sec);
+        const leftSec = planned - spentSec;
+        const pct = planned > 0 ? Math.min(100, Math.max(0, (spentSec/planned)*100)) : 0;
+
+        const el = document.createElement("div");
+        el.className = "sec";
+        el.innerHTML = `
+          <div class="secTop">
+            <div>
+              <div class="secName">${sec}</div>
+              <div class="small">Įrašius išlaidą į šį skyrių — automatiškai mažina likutį.</div>
+            </div>
+            <div class="secNums">
+              <div>Numatyta: <b>${eur(planned)}</b></div>
+              <div>Išleista: <b style="color:var(--bad)">${eur(spentSec)}</b></div>
+              <div>Liko: <b style="color:var(--ok)">${eur(leftSec)}</b></div>
+            </div>
+          </div>
+          <div class="bar"><div style="width:${pct.toFixed(1)}%"></div></div>
+          <div class="secGrid">
+            <div>
+              <label>Keisti numatytą sumą (€)</label>
+              <input type="number" step="0.01" value="${planned}" data-sec="${sec}" class="planInline"/>
+            </div>
+            <div class="btns" style="align-items:end">
+              <button class="primary" data-save="${sec}">Išsaugoti</button>
+              <button data-jump="${sec}">Rodyti išlaidas</button>
+            </div>
+          </div>
+        `;
+        box.appendChild(el);
+      }
+
+      // events
+      box.querySelectorAll(".planInline").forEach(inp=>{
+        inp.addEventListener("keydown",(e)=>{
+          if(e.key==="Enter"){
+            const sec = inp.dataset.sec;
+            state.plan[sec] = Number(inp.value||0);
+            saveState();
+          }
+        });
+      });
+      box.querySelectorAll("button[data-save]").forEach(b=>{
+        b.onclick = ()=>{
+          const sec = b.dataset.save;
+          const inp = box.querySelector(`.planInline[data-sec="${sec}"]`);
+          state.plan[sec] = Number(inp.value||0);
+          saveState();
+        };
+      });
+      box.querySelectorAll("button[data-jump]").forEach(b=>{
+        b.onclick = ()=>{
+          // perjungiam į Išlaidos ir uždedam filtrą
+          document.querySelector('.tab[data-tab="expenses"]').click();
+          $("filterSection").value = b.dataset.jump;
+          renderExpenses();
+        };
+      });
+    }
+
+    function renderExpenses(){
+      const q = ($("q").value||"").trim().toLowerCase();
+      const fs = $("filterSection").value;
+
+      let list = [...state.expenses];
+
+      if(fs && fs !== "__ALL__"){
+        list = list.filter(e=>e.section===fs);
+      }
+      if(q){
+        list = list.filter(e=>{
+          const blob = [
+            e.section, e.type, e.vendor, e.note, e.date,
+            (e.fileMeta && e.fileMeta.name) ? e.fileMeta.name : ""
+          ].join(" ").toLowerCase();
+          return blob.includes(q);
+        });
+      }
+
+      $("countDocs").textContent = String(list.length);
+      $("sumFiltered").textContent = eur(sumFiltered(list));
+      $("lastAdded").textContent = state.lastAdded ? new Date(state.lastAdded).toLocaleString("lt-LT") : "—";
+
+      const box = $("expenseList");
+      box.innerHTML = "";
+
+      for(const e of list){
+        const it = document.createElement("div");
+        it.className = "item";
+        const hasFile = !!e.fileId;
+        it.innerHTML = `
+          <div>
+            <div class="title">${e.vendor ? e.vendor : "—"} <span class="pill">${e.section}</span> <span class="pill">${e.type}</span></div>
+            <div class="meta">${e.date || "—"}${e.note ? " • "+escapeHtml(e.note) : ""}${hasFile ? " • 📎 "+escapeHtml(e.fileMeta?.name || "failas") : ""}</div>
+            <div class="tags">
+              ${hasFile ? `<span class="pill">failas: ${escapeHtml(e.fileMeta?.type || "")}</span>` : `<span class="pill">be failo</span>`}
+            </div>
+          </div>
+          <div>
+            <div class="amt">${eur(e.amount)}</div>
+            <div class="actions">
+              <button class="primary" data-open="${e.id}">Atidaryti</button>
+              <button data-edit="${e.id}">Redaguoti</button>
+              <button class="bad" data-del="${e.id}">Ištrinti</button>
+            </div>
+          </div>
+        `;
+        box.appendChild(it);
+      }
+
+      box.querySelectorAll("button[data-del]").forEach(b=>b.onclick=()=>deleteExpense(b.dataset.del));
+      box.querySelectorAll("button[data-edit]").forEach(b=>{
+        b.onclick=()=>{
+          const e = state.expenses.find(x=>x.id===b.dataset.edit);
+          if(e) openModal(e);
+        };
+      });
+      box.querySelectorAll("button[data-open]").forEach(b=>{
+        b.onclick=()=>openFile(b.dataset.open);
+      });
+    }
+
+    function renderReport(){
+      const spent = sumAllExpenses();
+      const left = Number(state.totalBudget||0) - spent;
+
+      let html = `
+        <div class="row3">
+          <div class="metric"><div class="t">Bendras biudžetas</div><div class="v">${eur(state.totalBudget||0)}</div></div>
+          <div class="metric"><div class="t">Išleista</div><div class="v bad">${eur(spent)}</div></div>
+          <div class="metric"><div class="t">Liko</div><div class="v ok">${eur(left)}</div></div>
+        </div>
+        <div class="sep"></div>
+        <div class="small"><b>Pagal skyrius</b></div>
+      `;
+
+      for(const sec of SECTIONS){
+        const planned = Number(state.plan[sec]||0);
+        const s = sumBySection(sec);
+        const l = planned - s;
+        html += `
+          <div class="sec" style="margin-top:10px">
+            <div class="secTop">
+              <div class="secName">${sec}</div>
+              <div class="secNums">
+                <div>Numatyta: <b>${eur(planned)}</b></div>
+                <div>Išleista: <b style="color:var(--bad)">${eur(s)}</b></div>
+                <div>Liko: <b style="color:var(--ok)">${eur(l)}</b></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // pagal tipą
+      const byType = {};
+      for(const e of state.expenses){
+        byType[e.type] = (byType[e.type]||0) + Number(e.amount||0);
+      }
+      html += `<div class="sep"></div><div class="small"><b>Pagal tipą</b></div>`;
+      for(const [k,v] of Object.entries(byType)){
+        html += `<div class="sec" style="margin-top:10px"><div class="secTop"><div class="secName">${k}</div><div class="secNums"><b>${eur(v)}</b></div></div></div>`;
+      }
+
+      $("reportBox").innerHTML = html;
+    }
+
+    function escapeHtml(s){
+      return String(s||"").replace(/[&<>"']/g, m => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[m]));
+    }
+
+    function renderAll(){
+      renderBudget();
+      renderExpenses();
+      renderReport();
+    }
+
+    // pirmas paleidimas
+    (function init(){
+      $("fDate").value = dateISO();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
